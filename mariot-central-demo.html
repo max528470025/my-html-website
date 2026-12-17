@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mariot Central Product Manager (Demo)</title>
+<meta name="claude:search" content="A clickable demo of one admin panel that manages products for a UAE store and a Syria store. Add or edit a product once, set prices and stock, and preview both stores updating. Uses sample data.">
+<style>
+:root{color-scheme:light;--bg:#f1f4f9;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--side:#0f172a;--main:#4f46e5;--ok:#059669;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1120;--card:#162033;--ink:#e8edf6;--mute:#94a3b8;--line:#2b384f;--side:#070c17;--main:#6d66f5;--ok:#34d399}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1120;--card:#162033;--ink:#e8edf6;--mute:#94a3b8;--line:#2b384f;--side:#070c17;--main:#6d66f5;--ok:#34d399}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+header{background:var(--side);color:#fff;padding:14px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{background:#ea7a18;border-radius:9px;padding:8px;font-weight:700}
+header span{margin-inline-start:auto;font-size:12px;opacity:.75}
+main{max-width:1100px;margin:auto;padding:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.p,button.on{background:var(--main);border-color:var(--main);color:#fff}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{text-align:start;padding:12px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:12px}
+small{color:var(--mute)}.ok{color:var(--ok);font-weight:600}
+dialog{width:min(640px,94vw);border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:#0008}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:12px;font-weight:600}
+input,select{width:100%;margin-top:4px;padding:9px;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+input[type=checkbox]{width:auto;margin-inline-end:6px}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:14px 0}legend{font-weight:700}
+.store{padding:12px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line)}
+img,.ph{width:44px;height:44px;object-fit:cover;border-radius:8px;background:var(--line);flex:none}
+#msg{min-height:20px;margin-top:10px}
+</style></head><body>
+<header><b class="logo">MS</b><b>Mariot Central Manager</b><span>Demo with sample data, not connected to live stores</span></header>
+<main>
+<div class="row"><div id="tabs" class="row"></div><button class="p" onclick="openForm()">+ Add product</button></div>
+<div id="msg" class="ok" role="status"></div>
+<div class="box" id="view"></div>
+</main>
+<dialog id="dlg">
+<h2 id="h" style="margin-top:0"></h2>
+<div class="g">
+<label>Product name<input id="name"></label>
+<label>Product name (Arabic)<input id="ar" dir="rtl"></label>
+<label>Model / SKU<input id="sku"></label>
+<label>Category<select id="cat"><option>Cooking Equipment</option><option>Food Preparation</option><option>Refrigeration</option><option>Coffee Makers</option></select></label>
+<label>Brand<input id="brand" value="MARIOT"></label>
+<label>Image<input id="file" type="file" accept="image/*"></label>
+</div>
+<fieldset><legend>UAE store</legend><div class="g"><label><input type="checkbox" id="onU">Publish in UAE</label><label>Price (AED)<input id="pU" type="number" min="0"></label><label>Discount %<input id="dU" type="number" min="0" max="100"></label></div></fieldset>
+<fieldset><legend>Syria store</legend><div class="g"><label><input type="checkbox" id="onS">Publish in Syria</label><label>Price (USD)<input id="pS" type="number" min="0"></label><label>Discount %<input id="dS" type="number" min="0" max="100"></label></div></fieldset>
+<div class="g"><label><input type="checkbox" id="shared">One shared stock for both stores</label><label><span id="lU"></span><input id="sU" type="number" min="0"></label><label id="boxS">Syria stock<input id="sS" type="number" min="0"></label></div>
+<p id="err" style="color:#ef4444"></p>
+<div class="row"><button onclick="dlg.close()">Cancel</button><button class="p" onclick="save()">Save product</button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const make=(name,sku,cat,pU,dU,pS,sU)=>({name,ar:'',sku,cat,brand:'MARIOT',img:'',onU:true,onS:true,pU,dU,pS,dS:0,shared:true,sU,sS:0});
+let items=[make('Gas Cooker, 2 Burners, LPG','TC.6OCG400.02','Cooking Equipment',1179,0,320,8),make('Meat Mincer, 1800 W','YK-32','Food Preparation',2960,20,780,1),make('Dough Sheeter with Reel, 400 mm','200582','Food Preparation',3350,20,900,1)];
+let tab='all',edit=null,img='';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pic=p=>p.img?`<img src="${p.img}" alt="">`:'<div class="ph"></div>';
+const net=(p,d)=>(p*(1-d/100)).toLocaleString('en',{maximumFractionDigits:2});
+const price=(p,k)=>p['on'+k]?(k=='U'?'AED ':'USD ')+net(p['p'+k],p['d'+k]):'Hidden';
+function render(){
+$('tabs').innerHTML=[['all','Central products'],['U','UAE store preview'],['S','Syria store preview']].map(([k,t])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${t}</button>`).join('');
+if(tab=='all')$('view').innerHTML='<table><tr><th>Product</th><th>UAE price</th><th>Syria price</th><th>Stock</th><th></th></tr>'+items.map((p,i)=>`<tr><td><div class="row" style="justify-content:start">${pic(p)}<div><b>${esc(p.name)}</b><br><small>${esc(p.sku)}</small></div></div></td><td>${price(p,'U')}</td><td>${price(p,'S')}</td><td>${p.shared?p.sU+' shared':`UAE ${p.sU}, Syria ${p.sS}`}</td><td><button onclick="openForm(${i})">Edit</button></td></tr>`).join('')+'</table>';
+else $('view').innerHTML=items.filter(p=>p['on'+tab]).map(p=>{const s=tab=='S'&&!p.shared?p.sS:p.sU;return `<div class="store">${pic(p)}<div><b>${esc(p.name)}</b><br><bdi>${esc(p.ar)}</bdi><div>${price(p,tab)} ${s>0?`<span class="ok">In stock: ${s}</span>`:'<small>Out of stock</small>'}</div></div></div>`}).join('')||'<p style="padding:16px">No products yet. Add one from the button above.</p>';
+}
+function stockUI(){const s=$('shared').checked;$('boxS').hidden=s;$('lU').textContent=s?'Shared stock':'UAE stock'}
+$('shared').onchange=stockUI;
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>img=r.result;r.readAsDataURL(f)};
+function openForm(i){
+edit=i??null;const p=items[i]||make('','','Cooking Equipment','',0,'',0);
+for(const k of ['name','ar','sku','cat','brand','pU','dU','pS','dS','sU','sS'])$(k).value=p[k];
+for(const k of ['onU','onS','shared'])$(k).checked=p[k];
+img=p.img;$('file').value='';$('err').textContent='';$('h').textContent=edit==null?'Add product':'Edit product';stockUI();$('dlg').showModal();
+}
+function save(){
+const p={img};
+for(const k of ['name','ar','sku','cat','brand'])p[k]=$(k).value.trim();
+for(const k of ['pU','dU','pS','dS','sU','sS'])p[k]=Math.max(0,+$(k).value||0);
+for(const k of ['onU','onS','shared'])p[k]=$(k).checked;
+if(!p.name||!p.sku)return $('err').textContent='Enter a product name and SKU.';
+if((p.onU&&!p.pU)||(p.onS&&!p.pS))return $('err').textContent='Enter a price for each store you publish to.';
+if(items.some((x,i)=>i!==edit&&x.sku.toLowerCase()==p.sku.toLowerCase()))return $('err').textContent='This SKU already exists. Edit that product instead.';
+edit==null?items.unshift(p):items[edit]=p;
+const to=[p.onU&&'UAE',p.onS&&'Syria'].filter(Boolean).join(' and ');
+$('dlg').close();$('msg').textContent=to?`Saved. Updated in ${to} (simulated).`:'Saved as hidden in both stores.';render();
+}
+render();
+</script></body></html>
